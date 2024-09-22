@@ -38,7 +38,7 @@ install.packages("regions")
 ```
 
 You can review the complete package documentation on
-[regions.dataobservaotry.eu](https://regions.dataobservatory.eu/). If
+[regions.dataobservatory.eu](https://regions.dataobservatory.eu/). If
 you find any problems with the code, please raise an issue on
 [Github](https://github.com/rOpenGov/regions). Pull requests are welcome
 if you agree with the [Contributor Code of

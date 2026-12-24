@@ -221,5 +221,7 @@ test_that("impute_down gives correct methods", {
 data("mixed_nuts_example")
 
 test_that("vignette example works", {
-  expect_equal(nrow(impute_down_nuts (dat = mixed_nuts_example)), 150)
+  # 149 rows: the earlier count of 150 included an invalid "UKN1" region
+  # derived from the Northern Ireland NUTS3 codes UKN10 to UKN16.
+  expect_equal(nrow(impute_down_nuts (dat = mixed_nuts_example)), 149)
 })

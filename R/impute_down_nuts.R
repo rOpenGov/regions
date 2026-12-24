@@ -87,11 +87,15 @@ impute_down_nuts <- function (dat,
     all_valid_nuts_codes
   }
   
-  validated <- dat %>%
-    rename (## will be turned back on return, easier to handle
-      ## non-programatic geo, values names.
+  ## Use standard names for the rest of the function, including the joins
+  ## with dat below; the original names are restored on return.
+  dat <- dat %>%
+    rename (
       geo = !!geo_var,
-      values = !!values_var) %>%
+      values = !!values_var,
+      method = !!method_var)
+
+  validated <- dat %>%
     validate_nuts_regions(nuts_year = nuts_year)
   
   names(validated)[which(names(validated) == paste0("valid_", nuts_year))] <-
@@ -236,8 +240,10 @@ impute_down_nuts <- function (dat,
   
   names(imputed_dfv)[which (names(imputed_dfv) == "geo")] <-
     geo_var
-  names(imputed_dfv)[which (names(imputed_dfv) == "values_var")] <-
+  names(imputed_dfv)[which (names(imputed_dfv) == "values")] <-
     values_var
+  names(imputed_dfv)[which (names(imputed_dfv) == "method")] <-
+    method_var
   
   ## Now only valids are returned.  Maybe all should be.
   imputed_dfv

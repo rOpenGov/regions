@@ -96,3 +96,18 @@ test_that("all Northern Ireland NUTS3 regions are imputed from UKN0", {
   expect_false("UKN1" %in% impute_down_nuts(
     data.frame(geo = "UK", values = 5), nuts_year = 2016)$geo)
 })
+
+test_that("impute_down_nuts accepts non-default column names", {
+  imputed <- impute_down_nuts(
+    data.frame(region = "MT", obs = 12, note = "survey"),
+    geo_var = "region", values_var = "obs", method_var = "note"
+  )
+  expect_equal(
+    imputed$region,
+    c("MT", "MT0", "MT00", "MT001", "MT002", "MTZ", "MTZZ", "MTZZZ")
+  )
+  expect_true(all(imputed$obs == 12))
+  expect_equal(imputed$note[1:2],
+               c("survey", "imputed from country MT [survey]"))
+  expect_false(any(c("geo", "values", "method") %in% names(imputed)))
+})

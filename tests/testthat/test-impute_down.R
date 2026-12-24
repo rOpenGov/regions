@@ -225,3 +225,31 @@ test_that("vignette example works", {
   # derived from the Northern Ireland NUTS3 codes UKN10 to UKN16.
   expect_equal(nrow(impute_down_nuts (dat = mixed_nuts_example)), 149)
 })
+
+test_that("impute_down accepts non-default column names", {
+  up <- data.frame(country = rep("AU", 3), year = 2018:2020,
+                   my_var = c(10, 12, 11))
+  down <- data.frame(country = c("AU", "AU"),
+                     region = c("AU-NSW", "AU-QLD"),
+                     my_var = c(5, NA),
+                     source = c("survey", NA))
+  imputed <- impute_down(
+    upstream_data = up, downstream_data = down,
+    country_var = "country", regional_code = "region",
+    values_var = "my_var", time_var = "year"
+  )
+  expect_true(all(c("country", "region", "my_var", "year") %in% names(imputed)))
+  expect_equal(imputed$my_var[imputed$region == "AU-NSW"], c(5, 5, 5))
+  expect_equal(imputed$my_var[imputed$region == "AU-QLD"], c(10, 12, 11))
+
+  with_method <- impute_down(
+    upstream_data = up, downstream_data = down,
+    country_var = "country", regional_code = "region",
+    values_var = "my_var", time_var = "year",
+    downstream_method_var = "source"
+  )
+  expect_equal(with_method$source[with_method$region == "AU-NSW"],
+               rep("survey", 3))
+  expect_equal(with_method$source[with_method$region == "AU-QLD"],
+               rep("imputed from AU actual", 3))
+})

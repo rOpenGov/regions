@@ -50,3 +50,13 @@ test_that("Special column names do not cause confusion", {
   expect_equal(all(tested_with_nuts$valid_2016), TRUE)
   expect_equal(ncol(tested_with_nuts), 5)
 })
+
+test_that("validity of a country code does not depend on the other rows", {
+  first <- validate_nuts_regions(data.frame(geo = c("HU1", "US")))
+  last <- validate_nuts_regions(data.frame(geo = c("XXX", "US", "HU1")))
+  alone <- validate_nuts_regions(data.frame(geo = "US"))
+  expect_equal(first$valid_2016, c(TRUE, TRUE))
+  expect_equal(last$valid_2016, c(FALSE, TRUE, TRUE))
+  expect_equal(alone$valid_2016, TRUE)
+  expect_equal(alone$typology, "country")
+})

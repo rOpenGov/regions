@@ -69,7 +69,7 @@ impute_down <- function(upstream_data = NULL,
   upstream_df <- mutate_if(upstream_data, is.factor, as.character)
   
   if (country_var %in% names(upstream_df)) {
-    names(upstream_df[which(names(upstream_df) == country_var)]) <-
+    names(upstream_df)[which(names(upstream_df) == country_var)] <-
       'country_code'
   } else {
     stop ("The 'country_var' is not found in the upstream data.")
@@ -102,11 +102,7 @@ impute_down <- function(upstream_data = NULL,
       stop("The 'upstream_method_var' is not present in the upstream data.")
     }
   } else  {
-    possible_method_vars <- ifelse (
-      is.null(downstream_method_var),
-      yes = "method",
-      no = c("method", downstream_method_var)
-    )
+    possible_method_vars <- c("method", downstream_method_var)
     
     if (any (names(upstream_df) %in% possible_method_vars)) {
       # case for potential naming conflict ------------
@@ -146,20 +142,16 @@ impute_down <- function(upstream_data = NULL,
     stop ("The 'regional_code' is not found in the downstream data.")
   }
   
-  if (country_var %in% names(downstream_df)) {
-    names(downstream_df)[which(names(downstream_df) == country_var)] <-
-      'country_code'
+  if (values_var %in% names(downstream_df)) {
+    names(downstream_df)[which(names(downstream_df) == values_var)] <-
+      'values'
   } else {
-    stop ("The 'country_code' is not found in the downstream data.")
-  }
-  
-  if (!values_var %in% names(downstream_df)) {
     downstream_df$values <- NA_real_
   }
   
   if (!is.null(downstream_method_var)) {
     if (downstream_method_var %in% names(downstream_df)) {
-      names(downstream_method_df)[which(names(downstream_df) == downstream_method_var)] <-
+      names(downstream_df)[which(names(downstream_df) == downstream_method_var)] <-
         'method'
     } else {
       stop("The 'downstream_method_var' is not present in the downstream data.")
@@ -230,6 +222,10 @@ impute_down <- function(upstream_data = NULL,
     country_var
   names(return_df)[which(names(return_df) == "geo_code")]     <-
     regional_code
+  if (!is.null(downstream_method_var)) {
+    names(return_df)[which(names(return_df) == "method")] <-
+      downstream_method_var
+  }
   return_df[which(names(return_df) %in% c("impute_values", "impute_method"))] <-
     NULL
   return_df

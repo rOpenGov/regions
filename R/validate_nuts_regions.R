@@ -125,10 +125,11 @@ validate_nuts_regions <- function (dat,
     ) %>%
     mutate (
       # make exception for country codes, which are anyway not
-      # part of NUTS and may be valid codes
+      # part of NUTS and may be valid codes; the label must not depend
+      # on which other rows are in dat
       nuts = ifelse(
         test = is.na(.data$nuts) & .data$typology == "country",
-        yes  = unique(.data$nuts[which(!is.na(unique(.data$nuts)))]),
+        yes  = paste0("code_", nuts_year),
         no = .data$nuts
       )) %>%  ## countries may not be EU countries
     left_join (# join non-EU valid codes

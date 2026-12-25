@@ -87,11 +87,15 @@ impute_down_nuts <- function (dat,
     all_valid_nuts_codes
   }
   
-  validated <- dat %>%
-    rename (## will be turned back on return, easier to handle
-      ## non-programatic geo, values names.
+  ## Use standard names for the rest of the function, including the joins
+  ## with dat below; the original names are restored on return.
+  dat <- dat %>%
+    rename (
       geo = !!geo_var,
-      values = !!values_var) %>%
+      values = !!values_var,
+      method = !!method_var)
+
+  validated <- dat %>%
     validate_nuts_regions(nuts_year = nuts_year)
   
   names(validated)[which(names(validated) == paste0("valid_", nuts_year))] <-
@@ -117,6 +121,10 @@ impute_down_nuts <- function (dat,
   
   all_valid_nuts_codes_year <-
     get_valid_nuts_codes(this_env = environment())
+
+  valid_nuts_2 <- all_valid_nuts_codes_year$geo[
+    all_valid_nuts_codes_year$nuts == nuts_filter &
+      all_valid_nuts_codes_year$typology == "nuts_level_2"]
   
   all_valid_nuts_codes_year <- all_valid_nuts_codes_year %>%
     filter (.data$nuts     == nuts_filter,
@@ -132,16 +140,36 @@ impute_down_nuts <- function (dat,
       country      = substr(.data$nuts_level_3, 1, 2),
     ) %>%
     select (-all_of("row_id"))
+
+  ## The first four characters of a NUTS3 code are not always its NUTS2
+  ## region: in NUTS 2016, UKN10 to UKN16 belong to UKN0. In that case use
+  ## the only NUTS2 region of the NUTS1 region.
+  no_parent <- !all_valid_nuts_codes_year$nuts_level_2 %in% valid_nuts_2
+  for (i in which(no_parent)) {
+    candidates <- valid_nuts_2[
+      substr(valid_nuts_2, 1, 3) == all_valid_nuts_codes_year$nuts_level_1[i]]
+    if (length(candidates) == 1) {
+      all_valid_nuts_codes_year$nuts_level_2[i] <- candidates
+    }
+  }
   
   full_code_table <-
     all_valid_nuts_codes_year %>%   ## all the regions of the countries present in the datatable
     filter (.data$country_code %in% countries_present)
   
+  ## Country rows may use the NUTS codes (EL, UK) or the ISO codes (GR, GB),
+  ## while country_code holds the ISO codes, so join on the ISO code.
+  dat_countries <- dat %>%
+    filter (nchar(.data$geo) == 2)
+  dat_countries$country_code <- rep(NA_character_, nrow(dat_countries))
+  if (nrow(dat_countries) > 0) {
+    dat_countries$country_code <- get_country_code(dat_countries$geo)
+  }
+
   ## Create all possible imputations from NUTS0 >> NUTS1 >> NUTS2 >> NUTS3
   potentially_imputed_from_country <- full_code_table %>%
     filter (.data$country_code %in% countries_present) %>%
-    dplyr::rename (geo  = .data$country_code) %>%
-    left_join (dat, by = 'geo') %>%
+    dplyr::inner_join (dat_countries, by = 'country_code') %>%
     filter (!is.na(.data$values)) %>%
     mutate (method = paste0("imputed from country ",
                             .data$geo, " [", .data$method, "]"))
@@ -179,6 +207,8 @@ impute_down_nuts <- function (dat,
   imputed_from_nuts_2 <- potentially_imputed_from_country %>%
     distinct_at  (all_of (c("nuts_level_3", "values", "method")))  %>%
     rename (geo = .data$nuts_level_3) %>%
+    ## do not add an imputed row for a NUTS3 region that is in the data
+    filter (!.data$geo %in% validated$geo) %>%
     filter (!.data$geo %in% potentially_imputed_from_nuts_2$geo) %>%
     bind_rows (potentially_imputed_from_nuts_2)
   
@@ -198,6 +228,8 @@ impute_down_nuts <- function (dat,
   imputed_df_2 <- potentially_imputed_from_country %>%
     distinct_at (all_of(c("nuts_level_1", "values", "method"))) %>%
     dplyr::rename (geo = .data$nuts_level_1) %>%
+    ## do not add an imputed row for a NUTS1 region that is in the data
+    filter (!.data$geo %in% imputed_df$geo) %>%
     bind_rows (imputed_df)
   
   imputed_dfv <- validate_nuts_regions(imputed_df_2,
@@ -208,8 +240,10 @@ impute_down_nuts <- function (dat,
   
   names(imputed_dfv)[which (names(imputed_dfv) == "geo")] <-
     geo_var
-  names(imputed_dfv)[which (names(imputed_dfv) == "values_var")] <-
+  names(imputed_dfv)[which (names(imputed_dfv) == "values")] <-
     values_var
+  names(imputed_dfv)[which (names(imputed_dfv) == "method")] <-
+    method_var
   
   ## Now only valids are returned.  Maybe all should be.
   imputed_dfv
